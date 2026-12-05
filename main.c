@@ -6,7 +6,8 @@ struct pulse
     int x;
     int y;
 };
-/* pulses with value 0 may be omitted */
+/* these represent finite signals such that values not 
+ * in the array of pulses are zero. */
 struct DiscreteSignal
 {
     size_t elements;
@@ -16,7 +17,7 @@ struct DiscreteSignal
 /* 
  * take in two discrete signals -> return their discrete convolution
  * in 1d, for each output : 
- * y[k] = sum [from -inf to +inf] of x[n]h[k-n]
+ * y[k] = sum [of n from -inf to +inf] of x[n]h[k-n]
  * => the non-zero values of x control n 
  * (ie, if the first and last non zero elements of x are -l and +p,
  * then n belongs to [-l, ..., +p])
@@ -54,17 +55,20 @@ struct DiscreteSignal *discrete_convolution(
     
     for (int k = 0; k < max_c_elements ; k++)
     {
-    // do this block, the stuff below is outdated
-//        int sum = 0;
-//        for (int n = c_start; n < c_end; n++)
-//        {
-//            sum += x.pulses[n].y * h.pulses[k - n].y;
-//        }
-//        c->pulses[k] = (struct pulse){k, sum};
-//        c->elements += 1;
-        c->pulses[k] = (struct pulse){k, k};
+        int sum = 0;
+        // prevent out of bounds read for h and x
+        for (int n = 0; k-n >= 0 && n < x.elements; n++)
+        {
+            int hval = h.pulses[k-n].y;
+            // the discrete convolution may attempt to access a zero value
+            // not represented in the h array.
+            if (k-n >= h.elements)
+                hval = 0;
+            sum += x.pulses[n].y * hval;
+        }
+        c->pulses[k] = (struct pulse){c_start + k, sum};
         c->elements += 1;
-        printf("k = %d\n", k);
+        printf("k = %d, c = %d\n", k, c->pulses[k].y);
     }
     return c;
 }
