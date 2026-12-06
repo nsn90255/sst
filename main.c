@@ -56,13 +56,15 @@ struct DiscreteSignal *discrete_convolution(
     {
         int sum = 0;
         // prevent out of bounds read for h and x
-        for (int n = 0; k-n >= 0 && n < x.elements; n++)
+        for (int n = 0; k-n >= 0 && n < x.elements ; n++) // && k-n < h.elements
         {
-            int hval = h.pulses[k-n].y;
             // the discrete convolution may attempt to access a zero value
             // not represented in the h array.
-            if (k-n >= h.elements)
-                hval = 0;
+            int hval = 0;
+            if (k-n < h.elements) {
+                hval = h.pulses[k-n].y;
+            }
+            
             sum += x.pulses[n].y * hval;
         }
         c->pulses[k] = (struct pulse){c_start + k, sum};
