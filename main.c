@@ -38,7 +38,6 @@ struct DiscreteSignal
  * And the first and last non-zero values of c will be -5 and -1
  * y = { (-5, 15), (-4, 22), (-3, 17), (-2, 21), (-1, 10) }
  */
-// TODO : do not add 0 sum elements
 struct DiscreteSignal *discrete_convolution(
     struct DiscreteSignal x, struct DiscreteSignal h) 
 {
