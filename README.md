@@ -1,4 +1,7 @@
-# Compile raylib
+# sst
+wip
+# Installation
+## Compile raylib
 ```
 git clone https://github.com/raysan5/raylib.git raylib
 cd raylib
@@ -14,10 +17,10 @@ mkdir $SSTPATH/raylib/lib
 cp raylib/include/* $SSTPATH/raylib/include
 cp raylib/lib/libraylib.a $SSTPATH/raylib/lib/
 ```
-# Compile sst
+## Compile sst
 ```
 cd $SSTPATH
 make asan
 ```
-# Run
+## Run
 ```make test``` or ```./binary```
