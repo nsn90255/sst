@@ -1,6 +1,6 @@
 .PHONY : all
 CC = gcc
-SRC = main.c
+SRC = sst.c
 INCLUDE = -I./raylib/include
 LIB = -L./raylib/lib -lraylib -lglfw -lGL -lm -lpthread -ldl -lrt -lX11
 CFLAGS = -Wall -pedantic -std=c23 -O0 -g
