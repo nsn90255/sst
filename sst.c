@@ -131,9 +131,12 @@ struct Position get_centre
 void draw_graph
     (const int sW, const int sH,
      struct Position origin,
+     const int tick_multiplier, 
      const int minx, const int maxx,
      const int miny, const int maxy)
 {
+    // number of ticks on screen
+    const int ticks_on_screen = tick_multiplier * 10;
     // girth of the lines making up the axises
     const int girth = 4;
     // length of the ticks along the axises
@@ -146,14 +149,14 @@ void draw_graph
     // draw ticks along the x axis
     // origin to right side
     int j = 0;
-    for (int i = origin.x - girth / 2; i < sW; i += sW / 10, j++)
+    for (int i = origin.x - girth / 2; i < sW; i += sW / ticks_on_screen, j++)
     {
         DrawRectangle(i, origin.y - ticklen / 2, girth, ticklen, BLACK);
         DrawText(TextFormat("%d", j), i, origin.y-ticklen/2 + 20, 20, BLACK);
     }
     // origin to left side
     j = 0;
-    for (int i = origin.x - girth / 2; i > 0; i -= sW / 10, j--)
+    for (int i = origin.x - girth / 2; i > 0; i -= sW / ticks_on_screen, j--)
     {
         DrawRectangle(i, origin.y - ticklen / 2, girth, ticklen, BLACK);
         DrawText(TextFormat("%d", j), i, origin.y-ticklen/2 + 20, 20, BLACK);
@@ -161,7 +164,7 @@ void draw_graph
     // draw ticks along the y axis
     // origin down
     j = 0;
-    for (int i = origin.y - girth / 2; i < sH; i += sH / 10, j--)
+    for (int i = origin.y - girth / 2; i < sH; i += sH / ticks_on_screen, j--)
     {
         DrawRectangle(origin.x - ticklen / 2, i, ticklen, girth, BLACK);
         if (j != 0)
@@ -169,11 +172,19 @@ void draw_graph
     }
     // origin up
     j = 0;
-    for (int i = origin.y - girth / 2; i > 0; i -= sH / 10, j++)
+    for (int i = origin.y - girth / 2; i > 0; i -= sH / ticks_on_screen, j++)
     {
         DrawRectangle(origin.x - ticklen / 2, i, ticklen, girth, BLACK);
         if (j != 0)
             DrawText(TextFormat("%d", j), origin.x - ticklen / 2 - 20, i, 20, BLACK);
+    }
+}
+void zoom(const bool increase, int *tick_multiplier)
+{
+    if (increase) {
+        *tick_multiplier += 1;
+    } else if (*tick_multiplier - 1 >= 1) {
+        *tick_multiplier -= 1;
     }
 }
 void start_graphics()
@@ -190,24 +201,32 @@ void start_graphics()
     SetTargetFPS(60);
     const struct Position default_centre = get_centre(sWidth, sHeight, -7, 10, -4, 10);
     struct Position origin = default_centre;
+    int tick_multiplier = 1;
+    size_t counter = 0;
 
     // Main game loop
     while (!WindowShouldClose())    // Detect window close button or ESC key
     {
+        counter++;
         // logic
         // origin position
-        if (IsKeyDown(KEY_R)) origin = default_centre;
+        if (IsKeyDown(KEY_R)) {
+            origin = default_centre;
+            tick_multiplier = 1;
+        }
         if (IsKeyDown(KEY_W)) decrease_posy(&origin.y);
         if (IsKeyDown(KEY_S)) increase_posy(&origin.y, sHeight);
         if (IsKeyDown(KEY_A)) decrease_posx(&origin.x);
         if (IsKeyDown(KEY_D)) increase_posx(&origin.x, sWidth);
+        if (IsKeyDown(KEY_M) && counter % 30 == 0) zoom(true, &tick_multiplier);
+        if (IsKeyDown(KEY_L) && counter % 30 == 0) zoom(false, &tick_multiplier);
 
         // Draw
         BeginDrawing();
 
             ClearBackground(RAYWHITE);
-            DrawText("Press 'R' to reset origin", 0, 0, 20, BLACK);
-            draw_graph(sWidth, sHeight, origin, -7, 10, -4, 10);
+            DrawText("Press 'R' to reset origin\nHold 'L' / 'M' to zoom in and out", 0, 0, 20, BLACK);
+            draw_graph(sWidth, sHeight, origin, tick_multiplier, -7, 10, -4, 10);
 
         EndDrawing();
     }
