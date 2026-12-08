@@ -16,6 +16,7 @@
 
    Written by H.V.
 */
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "raylib/include/raylib.h"
@@ -34,6 +35,8 @@ struct DiscreteSignal
 {
     size_t elements;
     struct pulse *pulses;
+    int miny;
+    int maxy;
 };
 
 /* 
@@ -63,18 +66,20 @@ struct DiscreteSignal
 struct DiscreteSignal *discrete_convolution(
     struct DiscreteSignal x, struct DiscreteSignal h) 
 {
-    struct DiscreteSignal *c = malloc(sizeof(struct DiscreteSignal));
-    c->elements = 0;
+    struct DiscreteSignal *y = malloc(sizeof(struct DiscreteSignal));
+    y->elements = 0;
 
-    const int c_start = x.pulses[0].x + h.pulses[0].x;
-    const int c_end = x.pulses[x.elements - 1].x + h.pulses[h.elements - 1].x;
-    const int max_c_elements = c_end - c_start + 1;
-    printf("c_start %d\nc_end %d\n", c_start, c_end);
-    printf("max_c_elements %d\n", max_c_elements);
+    const int y_start = x.pulses[0].x + h.pulses[0].x;
+    const int y_end = x.pulses[x.elements - 1].x + h.pulses[h.elements - 1].x;
+    const int max_y_elements = y_end - y_start + 1;
+    printf("y_start %d\ny_end %d\n", y_start, y_end);
+    printf("max_y_elements %d\n", max_y_elements);
 
-    c->pulses = malloc(sizeof(struct pulse) * max_c_elements);
+    y->pulses = malloc(sizeof(struct pulse) * max_y_elements);
+    y->miny = INT_MAX;
+    y->maxy = INT_MIN;
     
-    for (int k = 0; k < max_c_elements ; k++)
+    for (int k = 0; k < max_y_elements ; k++)
     {
         int sum = 0;
         // prevent out of bounds read for h and x
@@ -89,11 +94,16 @@ struct DiscreteSignal *discrete_convolution(
             
             sum += x.pulses[n].y * hval;
         }
-        c->pulses[k] = (struct pulse){c_start + k, sum};
-        c->elements += 1;
-        printf("k = %d, c = %d\n", k, c->pulses[k].y);
+        y->pulses[k] = (struct pulse){y_start + k, sum};
+        y->elements += 1;
+        if (sum < y->miny) {
+            y->miny = sum;
+        } else if (sum > y->maxy) {
+            y->maxy = sum;
+        }
+        printf("k = %d, y = %d\n", k, y->pulses[k].y);
     }
-    return c;
+    return y;
 }
 struct Position
 {
@@ -239,8 +249,8 @@ int main(void)
 {
     struct pulse _a[] = { {-1, 5}, {0, 4}, {1, 3}, {2, 5} };
     struct pulse _b[] = { {-4, 3}, {-3, 2} };
-    struct DiscreteSignal a = { 4, _a };
-    struct DiscreteSignal b = { 2, _b };
+    struct DiscreteSignal a = {4, _a, 3, 5};
+    struct DiscreteSignal b = {2, _b, 2, 3};
 
     struct DiscreteSignal *c = discrete_convolution(a, b);
 
@@ -249,6 +259,7 @@ int main(void)
     {
         printf("x = %d, y = %d\n", c->pulses[i].x, c->pulses[i].y);
     }
+    printf("max y : %d, min y : %d\n", c->maxy, c->miny);
     start_graphics();
     free(c->pulses);
     free(c);    
