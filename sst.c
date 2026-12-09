@@ -39,6 +39,8 @@ struct DiscreteSignal
     int maxy;
 };
 
+struct DiscreteSignal *c;
+
 /* 
  * take in two discrete signals -> return their discrete convolution
  * in 1d, for each output : 
@@ -101,7 +103,7 @@ struct DiscreteSignal *discrete_convolution(
         } else if (sum > y->maxy) {
             y->maxy = sum;
         }
-        printf("k = %d, y = %d\n", k, y->pulses[k].y);
+        //printf("k = %d, y = %d\n", k, y->pulses[k].y);
     }
     return y;
 }
@@ -132,8 +134,11 @@ struct Position get_centre
      const int minx, const int maxx,
      const int miny, const int maxy)
 {
-    const double ratiox = (double)ABS(minx) / (double)(ABS(minx) + maxx);
-    const double ratioy = (double)ABS(miny) / (double)(ABS(miny) + maxy);
+    double ratiox = (double)ABS(minx) / (double)(ABS(minx) + maxx);
+    if (ratiox > 1.0) ratiox = 1.0;
+    double ratioy = (double)ABS(miny) / (double)(ABS(miny) + maxy);
+    if (ratioy > 1.0) ratioy = 0.0;
+    printf("ratiox %f, ratioy %f\n", ratiox, ratioy);
     // 1.0 - ratioy since the top of the screen is 0 and the bottom is sH
     struct Position centre = {sW * ratiox, sH * (1.0 - ratioy), 0};
     return centre;
@@ -207,13 +212,17 @@ void start_graphics()
     const int sWidth  = GetMonitorWidth(monitor);
     const int sHeight = GetMonitorHeight(monitor);
     printf("monitor : %d\nsw : %d\nsh : %d\n", monitor, sWidth, sHeight);
-
     SetTargetFPS(60);
-    const struct Position default_centre = get_centre(sWidth, sHeight, -7, 10, -4, 10);
+
+    const int minx = c->pulses[0].x;
+    const int maxx = c->pulses[c->elements - 1].x;
+    printf("sanity check; minx %d; maxx %d; miny %d, maxy %d\n", minx, maxx, c->miny, c->maxy);
+    const struct Position default_centre = get_centre(sWidth, sHeight, minx, maxx, c->miny, c->maxy);
+    printf("centre : x is %d, y is %d\n", default_centre.x, default_centre.y);
     struct Position origin = default_centre;
     int tick_multiplier = 1;
     size_t counter = 0;
-
+    
     // Main game loop
     while (!WindowShouldClose())    // Detect window close button or ESC key
     {
@@ -236,7 +245,8 @@ void start_graphics()
 
             ClearBackground(RAYWHITE);
             DrawText("Press 'R' to reset origin\nHold 'L' / 'M' to zoom in and out", 0, 0, 20, BLACK);
-            draw_graph(sWidth, sHeight, origin, tick_multiplier, -7, 10, -4, 10);
+            // check this thing works (I suspect it doesn't)
+            draw_graph(sWidth, sHeight, origin, tick_multiplier, minx, maxx, c->miny, c->maxy);
 
         EndDrawing();
     }
@@ -252,14 +262,13 @@ int main(void)
     struct DiscreteSignal a = {4, _a, 3, 5};
     struct DiscreteSignal b = {2, _b, 2, 3};
 
-    struct DiscreteSignal *c = discrete_convolution(a, b);
+    c = discrete_convolution(a, b);
 
     printf("c elements : %ld\n", c->elements);
     for (size_t i = 0; i < c->elements; i++)
     {
         printf("x = %d, y = %d\n", c->pulses[i].x, c->pulses[i].y);
     }
-    printf("max y : %d, min y : %d\n", c->maxy, c->miny);
     start_graphics();
     free(c->pulses);
     free(c);    
