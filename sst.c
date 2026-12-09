@@ -143,12 +143,32 @@ struct Position get_centre
     struct Position centre = {sW * ratiox, sH * (1.0 - ratioy), 0};
     return centre;
 }
+void draw_signal
+    (const int sW, const int sH,
+     struct Position origin,
+     const int tick_multiplier,
+     const int minx, const int maxx)
+{
+    const int ticks_on_screen = tick_multiplier * 10;
+    const int girth = 0.8 * (sW / ticks_on_screen);
+    printf("girth : %d\n", girth);
+    int j = 0;
+    for (int i = minx; i <= maxx; i++, j++)
+    {
+        const int xanchor = origin.x + i * (sW / ticks_on_screen) - girth / 2;
+        const int yanchor = origin.y - c->pulses[j].y * (sH / ticks_on_screen);
+        const int pulse_len = origin.y - yanchor;
+        //const int pulse_len = 40;
+        DrawRectangle(xanchor, yanchor, girth, pulse_len, BLUE);
+        printf("for i = %d, xanchor = %d, yanchor = %d\n", i, xanchor, yanchor);
+    }
+}
 void draw_graph
     (const int sW, const int sH,
      struct Position origin,
-     const int tick_multiplier, 
-     const int minx, const int maxx,
-     const int miny, const int maxy)
+     const int tick_multiplier)
+//     const int minx, const int maxx,
+//     const int miny, const int maxy)
 {
     // number of ticks on screen
     const int ticks_on_screen = tick_multiplier * 10;
@@ -245,8 +265,8 @@ void start_graphics()
 
             ClearBackground(RAYWHITE);
             DrawText("Press 'R' to reset origin\nHold 'L' / 'M' to zoom in and out", 0, 0, 20, BLACK);
-            // check this thing works (I suspect it doesn't)
-            draw_graph(sWidth, sHeight, origin, tick_multiplier, minx, maxx, c->miny, c->maxy);
+            draw_signal(sWidth, sHeight, origin, tick_multiplier, minx, maxx);
+            draw_graph(sWidth, sHeight, origin, tick_multiplier);////, minx, maxx, c->miny, c->maxy);
 
         EndDrawing();
     }
