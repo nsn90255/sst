@@ -28,8 +28,8 @@
 
 size_t counter = 0;
 size_t zcounter = 0;
-int sH = 0;
-int sW = 0;
+double sH = 0;
+double sW = 0;
 
 struct pulse
 {
@@ -103,7 +103,6 @@ struct DiscreteSignal *discrete_convolution
             if (k-n < h.elements) {
                 hval = h.pulses[k-n].y;
             }
-            
             sum += x.pulses[n].y * hval;
         }
         y->pulses[k] = (struct pulse){y_start + k, sum};
@@ -222,14 +221,14 @@ void draw_graph
     // draw ticks along the x axis
     // origin to right side
     int j = 0;
-    for (int i = origin.x - girth / 2; i < sW; i += sW / ticks_on_screen, j++)
+    for (double i = origin.x - girth / 2; i < sW; i += sW / ticks_on_screen, j++)
     {
         DrawRectangle(i, origin.y - ticklen / 2, girth, ticklen, BLACK);
         DrawText(TextFormat("%d", j), i, origin.y-ticklen/2 + 20, 20, BLACK);
     }
     // origin to left side
     j = 0;
-    for (int i = origin.x - girth / 2; i > 0; i -= sW / ticks_on_screen, j--)
+    for (double i = origin.x - girth / 2; i > 0; i -= sW / ticks_on_screen, j--)
     {
         DrawRectangle(i, origin.y - ticklen / 2, girth, ticklen, BLACK);
         DrawText(TextFormat("%d", j), i, origin.y-ticklen/2 + 20, 20, BLACK);
@@ -237,7 +236,7 @@ void draw_graph
     // draw ticks along the y axis
     // origin down
     j = 0;
-    for (int i = origin.y - girth / 2; i < sH; i += sH / ticks_on_screen, j--)
+    for (double i = origin.y - girth / 2; i < sH; i += sH / ticks_on_screen, j--)
     {
         DrawRectangle(origin.x - ticklen / 2, i, ticklen, girth, BLACK);
         if (j != 0)
@@ -245,7 +244,7 @@ void draw_graph
     }
     // origin up
     j = 0;
-    for (int i = origin.y - girth / 2; i > 0; i -= sH / ticks_on_screen, j++)
+    for (double i = origin.y - girth / 2; i > 0; i -= sH / ticks_on_screen, j++)
     {
         DrawRectangle(origin.x - ticklen / 2, i, ticklen, girth, BLACK);
         if (j != 0)
@@ -284,7 +283,7 @@ void start_graphics()
     ToggleFullscreen();
     sW = GetMonitorWidth(monitor);
     sH = GetMonitorHeight(monitor);
-    printf("monitor : %d\nsW : %d\nsH : %d\n", monitor, sW, sH);
+    printf("monitor : %d\nsW : %f\nsH : %f\n", monitor, sW, sH);
     SetTargetFPS(60);
 
     const int minx = c->pulses[0].x;
