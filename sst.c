@@ -39,7 +39,7 @@ struct pulse
  * in the array of pulses are zero. */
 struct DiscreteSignal
 {
-    size_t elements;
+    int elements;
     struct pulse *pulses;
     int miny;
     int maxy; };
@@ -116,24 +116,48 @@ struct Position
 {
     int x;
     int y;
-    int z;
 };
-void decrease_posy(int *posy)
+enum direction
 {
-    (*posy - 10 < 0) ? (*posy = 0) : (*posy -= 10);
-}
-void increase_posy(int *posy)
+    UP,
+    DOWN,
+    LEFT,
+    RIGHT
+};
+void move(enum direction dir, struct Position *origin)
 {
-    (*posy + 10 > sH) ? (*posy = sH) : (*posy += 10);
+    switch (dir)
+    {
+        case UP :
+            (origin->y - 10 < 0) ? (origin->y = 0) : (origin->y -= 10);
+            break;
+        case DOWN :
+            (origin->y + 10 > sH) ? (origin->y = sH) : (origin->y += 10);
+            break;
+        case LEFT :
+            (origin->x - 10 < 0) ? (origin->x = 0) : (origin->x -= 10);
+            break;
+        default :
+            (origin->x + 10 > sW) ? (origin->x = sW) : (origin->x += 10);
+            break;
+    }
 }
-void decrease_posx(int *posx)
-{
-    (*posx - 10 < 0) ? (*posx = 0) : (*posx -= 10);
-}
-void increase_posx(int *posx)
-{
-    (*posx + 10 > sW) ? (*posx = sW) : (*posx += 10);
-}
+//void decrease_posy(int *posy)
+//{
+// (*posy - 10 < 0) ? (*posy = 0) : (*posy -= 10);   
+//}
+//void increase_posy(int *posy)
+//{
+//    (*posy + 10 > sH) ? (*posy = sH) : (*posy += 10);
+//}
+//void decrease_posx(int *posx)
+//{
+//    (*posx - 10 < 0) ? (*posx = 0) : (*posx -= 10);
+//}
+//void increase_posx(int *posx)
+//{
+//    (*posx + 10 > sW) ? (*posx = sW) : (*posx += 10);
+//}
 struct Position get_centre
     (const int minx, const int maxx,
      const int miny, const int maxy)
@@ -144,7 +168,7 @@ struct Position get_centre
     if (ratioy > 1.0) ratioy = 0.0;
     //printf("ratiox %f, ratioy %f\n", ratiox, ratioy);
     // 1.0 - ratioy since the top of the screen is 0 and the bottom is sH
-    struct Position centre = {sW * ratiox, sH * (1.0 - ratioy), 0};
+    struct Position centre = {sW * ratiox, sH * (1.0 - ratioy)};
     return centre;
 }
 void draw_signal
@@ -153,36 +177,37 @@ void draw_signal
      const int minx, const int maxx,
      bool *drawn_pulses)
 {
-    // number of coordinate system "ticks" on screen (zoom)
-    //const int ticks_on_screen = tick_multiplier * 10;
     // girth of each pulse
     const int girth = 0.8 * (sW / ticks_on_screen);
+    // iterator for the pulses
     int j = 0;
     // from the start to the end of the finite discrete signal draw the pulses
     for (int i = minx; i <= maxx; i++, j++)
     {
-        // if it's already been drawn, just do a rectangle
-        const int xanchor = origin.x + i * (sW / ticks_on_screen) - girth / 2;
-        const int yanchor = origin.y - c->pulses[j].y * (sH / ticks_on_screen);
-        const int pulse_len = origin.y - yanchor;
-        if (*(drawn_pulses + j)) {
-            DrawRectangle(xanchor, yanchor, girth, pulse_len, BLUE);
-        // otherwise, erect it
-        } else {
-            // draw increasingly long rectangles until the whole pulse is covered
-            int frac_pulse_len = 0;
-            while (frac_pulse_len != pulse_len)
-            {
-                const int frac_yanchor = origin.y - c->pulses[j].y * (sH / ticks_on_screen);
-                frac_pulse_len = origin.y - frac_yanchor;
-                const int dt = 2 * 60;
-                DrawRectangle(xanchor, frac_yanchor + frac_pulse_len - (pulse_len / dt) * (counter % dt),
-                              girth, (frac_pulse_len / dt) * (counter % dt), BLUE);
-            } 
-            // update array such that it's not erected more than once
-            *(drawn_pulses + j) = true;
+        // draw pulses one by one
+        // if first pulse, or previous pulse has been fully erected...
+        // otherwise, don't draw anything yet
+        if (j == 0 || *(drawn_pulses + j - 1) == true) {
+            const int xanchor = origin.x + i * (sW / ticks_on_screen) - girth / 2;
+            const int yanchor = origin.y - c->pulses[j].y * (sH / ticks_on_screen);
+            const int pulse_len = origin.y - yanchor;
+            // if it's already been erected, just do a rectangle
+            if (*(drawn_pulses + j)) {
+                DrawRectangle(xanchor, yanchor, girth, pulse_len, BLUE);
+            // otherwise, erect it frame by frame
+            } else {
+                // draw increasingly long rectangles until the whole pulse is covered
+                const int speed = 1.5 * 60;
+                // (pulse_len / speed) increase per frame
+                // (counter % speed) iterator
+                const int frac_pulse_len = (pulse_len / speed) * (counter % speed);
+                const int frac_yanchor = yanchor + pulse_len - frac_pulse_len;
+                DrawRectangle(xanchor, frac_yanchor, girth, frac_pulse_len, BLUE);
+                // update array such that it's not erected more than once
+                if (counter % speed == 0)
+                    *(drawn_pulses + j) = true;
+            }
         }
-        //printf("for i = %d, xanchor = %d, yanchor = %d\n", i, xanchor, yanchor);
     }
 }
 void draw_graph
@@ -256,7 +281,7 @@ int get_ticks(const int tick_multiplier)
 }
 void start_graphics()
 {
-    // Initialization
+    // Window initialization
     const int monitor = GetCurrentMonitor();
     InitWindow(800, 600, "Plotter");
     ToggleFullscreen();
@@ -274,14 +299,11 @@ void start_graphics()
     int tick_multiplier = 1;
     bool *drawn_pulses = calloc(c->elements, sizeof(bool));
 
-    // Main game loop
+    // loop
     while (!WindowShouldClose())    // Detect window close button or ESC key
     {
         const int ticks_on_screen = get_ticks(tick_multiplier);
-        printf("ticks_on_screen : %d\n", ticks_on_screen);
         counter++;
-        // logic
-        // origin position
         if (IsKeyDown(KEY_R)) {
             origin = default_centre;
             tick_multiplier = 1;
@@ -290,14 +312,13 @@ void start_graphics()
                 *(drawn_pulses + i) = false;
             }
         }
-        if (IsKeyDown(KEY_W)) decrease_posy(&origin.y);
-        if (IsKeyDown(KEY_S)) increase_posy(&origin.y);
-        if (IsKeyDown(KEY_A)) decrease_posx(&origin.x);
-        if (IsKeyDown(KEY_D)) increase_posx(&origin.x);
+        if (IsKeyDown(KEY_W)) move((enum direction)UP, &origin);
+        if (IsKeyDown(KEY_S)) move((enum direction)DOWN, &origin);
+        if (IsKeyDown(KEY_A)) move((enum direction)LEFT, &origin);
+        if (IsKeyDown(KEY_D)) move((enum direction)RIGHT, &origin);
         if (IsKeyDown(KEY_M) && counter % 30 == 0) zoom(true, &tick_multiplier);
         if (IsKeyDown(KEY_L) && counter % 30 == 0) zoom(false, &tick_multiplier);
 
-        // Draw
         BeginDrawing();
 
             ClearBackground(RAYWHITE);
@@ -319,8 +340,8 @@ int main(void)
 
     c = discrete_convolution(a, b);
 
-    printf("c elements : %ld\n", c->elements);
-    for (size_t i = 0; i < c->elements; i++)
+    printf("c elements : %d\n", c->elements);
+    for (int i = 0; i < c->elements; i++)
     {
         printf("x = %d, y = %d\n", c->pulses[i].x, c->pulses[i].y);
     }

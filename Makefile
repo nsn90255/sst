@@ -3,7 +3,7 @@ CC = gcc
 SRC = sst.c
 INCLUDE = -I./raylib/include
 LIB = -L./raylib/lib -lraylib -lglfw -lGL -lm -lpthread -ldl -lrt -lX11
-CFLAGS = -Wall -Wpedantic -std=c23 -O0 -g
+CFLAGS = -Wall -Wpedantic -Wextra -std=c23 -O0 -g
 BIN = binary
 ASAN = -fsanitize=address -fno-omit-frame-pointer
 
