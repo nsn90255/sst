@@ -142,22 +142,6 @@ void move(enum direction dir, struct Position *origin)
             break;
     }
 }
-//void decrease_posy(int *posy)
-//{
-// (*posy - 10 < 0) ? (*posy = 0) : (*posy -= 10);   
-//}
-//void increase_posy(int *posy)
-//{
-//    (*posy + 10 > sH) ? (*posy = sH) : (*posy += 10);
-//}
-//void decrease_posx(int *posx)
-//{
-//    (*posx - 10 < 0) ? (*posx = 0) : (*posx -= 10);
-//}
-//void increase_posx(int *posx)
-//{
-//    (*posx + 10 > sW) ? (*posx = sW) : (*posx += 10);
-//}
 struct Position get_centre
     (const int minx, const int maxx,
      const int miny, const int maxy)
@@ -187,9 +171,9 @@ void draw_signal
         // draw pulses one by one
         // if first pulse, or previous pulse has been fully erected...
         // otherwise, don't draw anything yet
-        if (j == 0 || *(drawn_pulses + j - 1) == true) {
+        if (j == 0 || *(drawn_pulses + j - 1)) {
             const int xanchor = origin.x + i * (sW / ticks_on_screen) - girth / 2;
-            const int yanchor = origin.y - c->pulses[j].y * (sH / ticks_on_screen);
+            const int yanchor = origin.y - c->pulses[j].y * ((double)sH / (double)ticks_on_screen);
             const int pulse_len = origin.y - yanchor;
             // if it's already been erected, just do a rectangle
             if (*(drawn_pulses + j)) {
@@ -197,15 +181,17 @@ void draw_signal
             // otherwise, erect it frame by frame
             } else {
                 // draw increasingly long rectangles until the whole pulse is covered
-                const int speed = 1.5 * 60;
+                const int speed = 1 * 60;
                 // (pulse_len / speed) increase per frame
                 // (counter % speed) iterator
-                const int frac_pulse_len = (pulse_len / speed) * (counter % speed);
+                const int frac_pulse_len = ((double)pulse_len / (double)speed) * (counter % speed);
                 const int frac_yanchor = yanchor + pulse_len - frac_pulse_len;
                 DrawRectangle(xanchor, frac_yanchor, girth, frac_pulse_len, BLUE);
                 // update array such that it's not erected more than once
-                if (counter % speed == 0)
+                if (frac_pulse_len >= 0.98 * pulse_len) {
                     *(drawn_pulses + j) = true;
+                    counter = 0;
+                }
             }
         }
     }
@@ -303,8 +289,8 @@ void start_graphics()
     while (!WindowShouldClose())    // Detect window close button or ESC key
     {
         const int ticks_on_screen = get_ticks(tick_multiplier);
-        counter++;
         if (IsKeyDown(KEY_R)) {
+            counter = 0;
             origin = default_centre;
             tick_multiplier = 1;
             for (int i = 0; i < c->elements; i++)
@@ -312,10 +298,11 @@ void start_graphics()
                 *(drawn_pulses + i) = false;
             }
         }
-        if (IsKeyDown(KEY_W)) move((enum direction)UP, &origin);
-        if (IsKeyDown(KEY_S)) move((enum direction)DOWN, &origin);
-        if (IsKeyDown(KEY_A)) move((enum direction)LEFT, &origin);
-        if (IsKeyDown(KEY_D)) move((enum direction)RIGHT, &origin);
+        counter++;
+        if (IsKeyDown(KEY_W)) move(UP, &origin);
+        if (IsKeyDown(KEY_S)) move(DOWN, &origin);
+        if (IsKeyDown(KEY_A)) move(LEFT, &origin);
+        if (IsKeyDown(KEY_D)) move(RIGHT, &origin);
         if (IsKeyDown(KEY_M) && counter % 30 == 0) zoom(true, &tick_multiplier);
         if (IsKeyDown(KEY_L) && counter % 30 == 0) zoom(false, &tick_multiplier);
 
