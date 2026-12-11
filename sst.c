@@ -254,6 +254,7 @@ void draw_graph
 // zoom in or out of the plot
 void zoom(const bool increase, int *tick_multiplier)
 {
+    zcounter = 0;
     if (increase) {
         *tick_multiplier += 1;
     } else if (*tick_multiplier - 1 >= 1) {
@@ -314,8 +315,8 @@ void start_graphics()
         if (IsKeyDown(KEY_S)) move(DOWN, &origin);
         if (IsKeyDown(KEY_A)) move(LEFT, &origin);
         if (IsKeyDown(KEY_D)) move(RIGHT, &origin);
-        if (IsKeyDown(KEY_M) && zcounter % 20 == 0) zoom(true, &tick_multiplier);
-        if (IsKeyDown(KEY_L) && zcounter % 20 == 0) zoom(false, &tick_multiplier);
+        if (IsKeyDown(KEY_M) && zcounter >= 20) zoom(true, &tick_multiplier);
+        if (IsKeyDown(KEY_L) && zcounter >= 20) zoom(false, &tick_multiplier);
 
         BeginDrawing();
 
