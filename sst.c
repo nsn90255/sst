@@ -16,13 +16,19 @@
 
    Written by H.V.
 */
+#define _GNU_SOURCE
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "raylib/include/raylib.h"
 #define SEC 1000000
 #include <unistd.h>
+#include <time.h>
 #define ABS(x) (x) > 0 ? x : -x
+
+size_t counter = 0;
+int sH = 0;
+int sW = 0;
 
 struct pulse
 {
@@ -36,8 +42,7 @@ struct DiscreteSignal
     size_t elements;
     struct pulse *pulses;
     int miny;
-    int maxy;
-};
+    int maxy; };
 
 struct DiscreteSignal *c;
 
@@ -117,21 +122,20 @@ void decrease_posy(int *posy)
 {
     (*posy - 10 < 0) ? (*posy = 0) : (*posy -= 10);
 }
-void increase_posy(int *posy, int sHeight)
+void increase_posy(int *posy)
 {
-    (*posy + 10 > sHeight) ? (*posy = sHeight) : (*posy += 10);
+    (*posy + 10 > sH) ? (*posy = sH) : (*posy += 10);
 }
 void decrease_posx(int *posx)
 {
     (*posx - 10 < 0) ? (*posx = 0) : (*posx -= 10);
 }
-void increase_posx(int *posx, int sWidth)
+void increase_posx(int *posx)
 {
-    (*posx + 10 > sWidth) ? (*posx = sWidth) : (*posx += 10);
+    (*posx + 10 > sW) ? (*posx = sW) : (*posx += 10);
 }
 struct Position get_centre
-    (const int sW, const int sH,
-     const int minx, const int maxx,
+    (const int minx, const int maxx,
      const int miny, const int maxy)
 {
     double ratiox = (double)ABS(minx) / (double)(ABS(minx) + maxx);
@@ -144,31 +148,49 @@ struct Position get_centre
     return centre;
 }
 void draw_signal
-    (const int sW, const int sH,
-     struct Position origin,
-     const int tick_multiplier,
-     const int minx, const int maxx)
+    (struct Position origin,
+     const int ticks_on_screen,
+     const int minx, const int maxx,
+     bool *drawn_pulses)
 {
-    const int ticks_on_screen = tick_multiplier * 10;
+    // number of coordinate system "ticks" on screen (zoom)
+    //const int ticks_on_screen = tick_multiplier * 10;
+    // girth of each pulse
     const int girth = 0.8 * (sW / ticks_on_screen);
-    //printf("girth : %d\n", girth);
     int j = 0;
+    // from the start to the end of the finite discrete signal draw the pulses
     for (int i = minx; i <= maxx; i++, j++)
     {
+        // if it's already been drawn, just do a rectangle
         const int xanchor = origin.x + i * (sW / ticks_on_screen) - girth / 2;
         const int yanchor = origin.y - c->pulses[j].y * (sH / ticks_on_screen);
         const int pulse_len = origin.y - yanchor;
-        DrawRectangle(xanchor, yanchor, girth, pulse_len, BLUE);
+        if (*(drawn_pulses + j)) {
+            DrawRectangle(xanchor, yanchor, girth, pulse_len, BLUE);
+        // otherwise, erect it
+        } else {
+            // draw increasingly long rectangles until the whole pulse is covered
+            int frac_pulse_len = 0;
+            while (frac_pulse_len != pulse_len)
+            {
+                const int frac_yanchor = origin.y - c->pulses[j].y * (sH / ticks_on_screen);
+                frac_pulse_len = origin.y - frac_yanchor;
+                const int dt = 2 * 60;
+                DrawRectangle(xanchor, frac_yanchor + frac_pulse_len - (pulse_len / dt) * (counter % dt),
+                              girth, (frac_pulse_len / dt) * (counter % dt), BLUE);
+            } 
+            // update array such that it's not erected more than once
+            *(drawn_pulses + j) = true;
+        }
         //printf("for i = %d, xanchor = %d, yanchor = %d\n", i, xanchor, yanchor);
     }
 }
 void draw_graph
-    (const int sW, const int sH,
-     struct Position origin,
-     const int tick_multiplier)
+    (struct Position origin,
+     const int ticks_on_screen)
 {
     // number of ticks on screen
-    const int ticks_on_screen = tick_multiplier * 10;
+    //const int ticks_on_screen = tick_multiplier * 10;
     // girth of the lines making up the axises
     const int girth = 4;
     // length of the ticks along the axises
@@ -219,40 +241,59 @@ void zoom(const bool increase, int *tick_multiplier)
         *tick_multiplier -= 1;
     }
 }
+int get_ticks(const int tick_multiplier)
+{
+    int min = 0;
+    if (c->miny <= 0 && c->maxy <= 0) {
+        min = -c->miny;
+    } else if (c->miny <= 0 && c->maxy >= 0) {
+        min = -c->miny + c->maxy;
+    } else {
+        min = c->maxy;
+    }
+
+    return min * tick_multiplier;
+}
 void start_graphics()
 {
     // Initialization
     const int monitor = GetCurrentMonitor();
     InitWindow(800, 600, "Plotter");
     ToggleFullscreen();
-    const int sWidth  = GetMonitorWidth(monitor);
-    const int sHeight = GetMonitorHeight(monitor);
-    printf("monitor : %d\nsw : %d\nsh : %d\n", monitor, sWidth, sHeight);
+    sW = GetMonitorWidth(monitor);
+    sH = GetMonitorHeight(monitor);
+    printf("monitor : %d\nsW : %d\nsH : %d\n", monitor, sW, sH);
     SetTargetFPS(60);
 
     const int minx = c->pulses[0].x;
     const int maxx = c->pulses[c->elements - 1].x;
     printf("sanity check; minx %d; maxx %d; miny %d, maxy %d\n", minx, maxx, c->miny, c->maxy);
-    const struct Position default_centre = get_centre(sWidth, sHeight, minx, maxx, c->miny, c->maxy);
+    const struct Position default_centre = get_centre(minx, maxx, c->miny, c->maxy);
     printf("centre : x is %d, y is %d\n", default_centre.x, default_centre.y);
     struct Position origin = default_centre;
     int tick_multiplier = 1;
-    size_t counter = 0;
-    
+    bool *drawn_pulses = calloc(c->elements, sizeof(bool));
+
     // Main game loop
     while (!WindowShouldClose())    // Detect window close button or ESC key
     {
+        const int ticks_on_screen = get_ticks(tick_multiplier);
+        printf("ticks_on_screen : %d\n", ticks_on_screen);
         counter++;
         // logic
         // origin position
         if (IsKeyDown(KEY_R)) {
             origin = default_centre;
             tick_multiplier = 1;
+            for (int i = 0; i < c->elements; i++)
+            {
+                *(drawn_pulses + i) = false;
+            }
         }
         if (IsKeyDown(KEY_W)) decrease_posy(&origin.y);
-        if (IsKeyDown(KEY_S)) increase_posy(&origin.y, sHeight);
+        if (IsKeyDown(KEY_S)) increase_posy(&origin.y);
         if (IsKeyDown(KEY_A)) decrease_posx(&origin.x);
-        if (IsKeyDown(KEY_D)) increase_posx(&origin.x, sWidth);
+        if (IsKeyDown(KEY_D)) increase_posx(&origin.x);
         if (IsKeyDown(KEY_M) && counter % 30 == 0) zoom(true, &tick_multiplier);
         if (IsKeyDown(KEY_L) && counter % 30 == 0) zoom(false, &tick_multiplier);
 
@@ -261,15 +302,13 @@ void start_graphics()
 
             ClearBackground(RAYWHITE);
             DrawText("Press 'R' to reset origin\nHold 'L' / 'M' to zoom in and out", 0, 0, 20, BLACK);
-            draw_signal(sWidth, sHeight, origin, tick_multiplier, minx, maxx);
-            draw_graph(sWidth, sHeight, origin, tick_multiplier);
+            draw_signal(origin, ticks_on_screen, minx, maxx, drawn_pulses);
+            draw_graph(origin, ticks_on_screen);
 
         EndDrawing();
     }
-
+    free(drawn_pulses);
     CloseWindow();
-
-    return;
 }
 int main(void)
 {
