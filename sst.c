@@ -188,7 +188,7 @@ void draw_signal
                 const int frac_yanchor = yanchor + pulse_len - frac_pulse_len;
                 DrawRectangle(xanchor, frac_yanchor, girth, frac_pulse_len, BLUE);
                 // update array such that it's not erected more than once
-                if (frac_pulse_len >= 0.98 * pulse_len) {
+                if (counter % speed == (size_t)speed - 1) {
                     *(drawn_pulses + j) = true;
                     counter = 0;
                 }
