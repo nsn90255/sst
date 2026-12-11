@@ -1,4 +1,5 @@
 # sst
+![example](.readme.gif)
 Define two discrete signals -> get a plotted convolution of them.
 # Installation
 ## Compile raylib
