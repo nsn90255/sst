@@ -71,8 +71,8 @@ struct DiscreteSignal *c = NULL;
  * And the first and last non-zero values of c will be -5 and -1
  * y = { (-5, 15), (-4, 22), (-3, 17), (-2, 21), (-1, 10) }
  */
-struct DiscreteSignal *discrete_convolution(
-    struct DiscreteSignal x, struct DiscreteSignal h) 
+struct DiscreteSignal *discrete_convolution
+   (struct DiscreteSignal x, struct DiscreteSignal h) 
 {
     struct DiscreteSignal *y = malloc(sizeof(struct DiscreteSignal));
     if (y == NULL)
@@ -83,8 +83,6 @@ struct DiscreteSignal *discrete_convolution(
     const int y_start = x.pulses[0].x + h.pulses[0].x;
     const int y_end = x.pulses[x.elements - 1].x + h.pulses[h.elements - 1].x;
     const int max_y_elements = y_end - y_start + 1;
-//    printf("y_start %d\ny_end %d\n", y_start, y_end);
-//    printf("max_y_elements %d\n", max_y_elements);
 
     y->pulses = malloc(sizeof(struct pulse) * max_y_elements);
     if (y->pulses == NULL)
@@ -115,15 +113,16 @@ struct DiscreteSignal *discrete_convolution(
         } else if (sum > y->maxy) {
             y->maxy = sum;
         }
-        //printf("k = %d, y = %d\n", k, y->pulses[k].y);
     }
     return y;
 }
+// position in pixels
 struct Position
 {
     int x;
     int y;
 };
+// direction for moving
 enum direction
 {
     UP,
@@ -131,6 +130,7 @@ enum direction
     LEFT,
     RIGHT
 };
+// move origin towards a direction on screen
 void move(enum direction dir, struct Position *origin)
 {
     switch (dir)
@@ -149,6 +149,7 @@ void move(enum direction dir, struct Position *origin)
             break;
     }
 }
+// get a position for the default origin
 struct Position get_centre
     (const int minx, const int maxx,
      const int miny, const int maxy)
@@ -157,11 +158,14 @@ struct Position get_centre
     if (ratiox > 1.0) ratiox = 1.0;
     double ratioy = (double)ABS(miny) / (double)(ABS(miny) + maxy);
     if (ratioy > 1.0) ratioy = 0.0;
-    //printf("ratiox %f, ratioy %f\n", ratiox, ratioy);
     // 1.0 - ratioy since the top of the screen is 0 and the bottom is sH
     struct Position centre = {sW * ratiox, sH * (1.0 - ratioy)};
     return centre;
 }
+/*
+ * Draw each pulse in the discrete signal in an "animated" way.
+ * They are drawn one by one.
+ */
 void draw_signal
     (struct Position origin,
      const int ticks_on_screen,
@@ -172,10 +176,8 @@ void draw_signal
     const int girth = 0.8 * (sW / ticks_on_screen);
     // iterator for the pulses
     int j = 0;
-    // from the start to the end of the finite discrete signal draw the pulses
     for (int i = minx; i <= maxx; i++, j++)
     {
-        // draw pulses one by one
         // if first pulse, or previous pulse has been fully erected...
         // otherwise, don't draw anything yet
         if (j == 0 || *(drawn_pulses + j - 1)) {
@@ -203,12 +205,11 @@ void draw_signal
         }
     }
 }
+// Draw graph : including the axis, ticks and numbers
 void draw_graph
     (struct Position origin,
      const int ticks_on_screen)
 {
-    // number of ticks on screen
-    //const int ticks_on_screen = tick_multiplier * 10;
     // girth of the lines making up the axises
     const int girth = 4;
     // length of the ticks along the axises
@@ -251,6 +252,7 @@ void draw_graph
             DrawText(TextFormat("%d", j), origin.x - ticklen / 2 - 20, i, 20, BLACK);
     }
 }
+// zoom in or out of the plot
 void zoom(const bool increase, int *tick_multiplier)
 {
     if (increase) {
@@ -259,6 +261,7 @@ void zoom(const bool increase, int *tick_multiplier)
         *tick_multiplier -= 1;
     }
 }
+// get number of ticks on screen per axis for a given ticks multiplier
 int get_ticks(const int tick_multiplier)
 {
     int min = 0;
@@ -272,6 +275,7 @@ int get_ticks(const int tick_multiplier)
 
     return min * tick_multiplier;
 }
+// plot signal in a window
 void start_graphics()
 {
     // Window initialization
