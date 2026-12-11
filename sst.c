@@ -27,6 +27,7 @@
 #define ABS(x) (x) > 0 ? x : -x
 
 size_t counter = 0;
+size_t zcounter = 0;
 int sH = 0;
 int sW = 0;
 
@@ -299,12 +300,13 @@ void start_graphics()
             }
         }
         counter++;
+        zcounter++;
         if (IsKeyDown(KEY_W)) move(UP, &origin);
         if (IsKeyDown(KEY_S)) move(DOWN, &origin);
         if (IsKeyDown(KEY_A)) move(LEFT, &origin);
         if (IsKeyDown(KEY_D)) move(RIGHT, &origin);
-        if (IsKeyDown(KEY_M) && counter % 30 == 0) zoom(true, &tick_multiplier);
-        if (IsKeyDown(KEY_L) && counter % 30 == 0) zoom(false, &tick_multiplier);
+        if (IsKeyDown(KEY_M) && zcounter % 20 == 0) zoom(true, &tick_multiplier);
+        if (IsKeyDown(KEY_L) && zcounter % 20 == 0) zoom(false, &tick_multiplier);
 
         BeginDrawing();
 
