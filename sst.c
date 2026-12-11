@@ -28,6 +28,7 @@
 
 size_t counter = 0;
 size_t zcounter = 0;
+size_t icounter = 0;
 double sH = 0;
 double sW = 0;
 
@@ -276,6 +277,24 @@ int get_ticks(const int tick_multiplier)
     return min * tick_multiplier + 1;
 }
 // plot signal in a window
+void show_signal_info()
+{
+    int info_anchor = 80;
+    DrawText("y = x * h where :\n", 0, info_anchor, 20, BLACK);
+    int i = 0;
+    for (; i < 4; i++)
+    {
+        DrawText(TextFormat("y_%d = %d\n", c->pulses[i].x, c->pulses[i].y), 
+                 0, 100 + i * 20, 20, BLACK);
+    }
+    if (c->elements > 5)
+        DrawText("...\n", 0, info_anchor + (1 + i) * 20, 20, BLACK);
+    if (c->elements > 4) {
+        DrawText(TextFormat("y_%d = %d\n", c->pulses[c->elements - 1].x, 
+                                           c->pulses[c->elements - 1].y), 
+                 0, 100 + i * 20, 20, BLACK);
+    }
+}
 void start_graphics()
 {
     // Window initialization
@@ -295,6 +314,7 @@ void start_graphics()
     struct Position origin = default_centre;
     int tick_multiplier = 1;
     bool *drawn_pulses = calloc(c->elements, sizeof(bool));
+    bool show_info = false;
 
     // loop
     while (!WindowShouldClose())    // Detect window close button or ESC key
@@ -311,19 +331,31 @@ void start_graphics()
         }
         counter++;
         zcounter++;
+        icounter++;
         if (IsKeyDown(KEY_W)) move(UP, &origin);
         if (IsKeyDown(KEY_S)) move(DOWN, &origin);
         if (IsKeyDown(KEY_A)) move(LEFT, &origin);
         if (IsKeyDown(KEY_D)) move(RIGHT, &origin);
         if (IsKeyDown(KEY_M) && zcounter >= 20) zoom(true, &tick_multiplier);
         if (IsKeyDown(KEY_L) && zcounter >= 20) zoom(false, &tick_multiplier);
+        if (IsKeyDown(KEY_I) && icounter >= 20) {
+            if (show_info)
+                show_info = false;
+            else
+                show_info = true;
+            icounter = 0;
+        }
 
         BeginDrawing();
 
             ClearBackground(RAYWHITE);
-            DrawText("Press 'R' to reset origin\nHold 'L' / 'M' to zoom in and out", 0, 0, 20, BLACK);
+            DrawText("Press 'R' to reset origin\n"\
+                     "Hold 'L' / 'M' to zoom in and out\n"\
+                     "Press 'I' to toggle signal info", 0, 0, 20, BLACK);
             draw_signal(origin, ticks_on_screen, minx, maxx, drawn_pulses);
             draw_graph(origin, ticks_on_screen);
+            if (show_info)
+                show_signal_info();
 
         EndDrawing();
     }
