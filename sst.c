@@ -271,8 +271,8 @@ int get_ticks(const int tick_multiplier)
     } else {
         min = c->maxy;
     }
-
-    return min * tick_multiplier;
+    // +1 to always show the topmost tick number
+    return min * tick_multiplier + 1;
 }
 // plot signal in a window
 void start_graphics()
