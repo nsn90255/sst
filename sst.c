@@ -45,7 +45,7 @@ struct DiscreteSignal
     int miny;
     int maxy; };
 
-struct DiscreteSignal *c;
+struct DiscreteSignal *c = NULL;
 
 /* 
  * take in two discrete signals -> return their discrete convolution
@@ -75,6 +75,9 @@ struct DiscreteSignal *discrete_convolution(
     struct DiscreteSignal x, struct DiscreteSignal h) 
 {
     struct DiscreteSignal *y = malloc(sizeof(struct DiscreteSignal));
+    if (y == NULL)
+        return NULL;
+
     y->elements = 0;
 
     const int y_start = x.pulses[0].x + h.pulses[0].x;
@@ -84,6 +87,9 @@ struct DiscreteSignal *discrete_convolution(
 //    printf("max_y_elements %d\n", max_y_elements);
 
     y->pulses = malloc(sizeof(struct pulse) * max_y_elements);
+    if (y->pulses == NULL)
+        return NULL;
+
     y->miny = INT_MAX;
     y->maxy = INT_MIN;
     
@@ -328,6 +334,8 @@ int main(void)
     struct DiscreteSignal b = {2, _b, 2, 3};
 
     c = discrete_convolution(a, b);
+    if (c == NULL)
+        return 1;
 
     printf("c elements : %d\n", c->elements);
     for (int i = 0; i < c->elements; i++)
