@@ -20,7 +20,7 @@
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include "raylib/include/raylib.h"
+#include "../raylib/include/raylib.h"
 #define SEC 1000000
 #include <unistd.h>
 #include <time.h>
