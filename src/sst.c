@@ -25,6 +25,7 @@
 #include <unistd.h>
 #include <time.h>
 #define ABS(x) (x) > 0 ? x : -x
+#include "sst.h"
 
 size_t counter = 0;
 size_t zcounter = 0;
@@ -32,19 +33,8 @@ size_t icounter = 0;
 double sH = 0;
 double sW = 0;
 
-struct pulse
-{
-    int x;
-    int y;
-};
-/* these represent finite signals such that values not 
- * in the array of pulses are zero. */
-struct DiscreteSignal
-{
-    int elements;
-    struct pulse *pulses;
-    int miny;
-    int maxy; };
+extern struct DiscreteSignal *cuda_discrete_convolution
+    (struct DiscreteSignal x, struct DiscreteSignal h);
 
 struct DiscreteSignal *c = NULL;
 
@@ -381,5 +371,6 @@ int main(void)
     start_graphics();
     free(c->pulses);
     free(c);    
+    (void*)cuda_discrete_convolution(a, b);
     return 0;
 }
