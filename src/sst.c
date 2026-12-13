@@ -352,14 +352,39 @@ void start_graphics()
     free(drawn_pulses);
     CloseWindow();
 }
-int main(void)
+void help()
+{
+    printf("Usage : sst [OPTION]\n"\
+           "For cuda capable PC : sst -c\n");
+}
+int main(int argc, char *argv[])
 {
     struct pulse _a[] = { {-1, 5}, {0, 4}, {1, 3}, {2, 5} };
     struct pulse _b[] = { {-4, 3}, {-3, 2} };
     struct DiscreteSignal a = {4, _a, 3, 5};
     struct DiscreteSignal b = {2, _b, 2, 3};
 
+    int ch;
+    bool cudaCapable = false;
+    while ( (ch = getopt(argc, argv, "c")) != -1 )
+    {
+        switch (ch)
+        {
+            case 'c' :
+                cudaCapable = true;
+                break;
+            default :
+                help();
+                break;
+        }
+    }
+//    if (cudaCapable) {
+//        c = cuda_discrete_convolution(a, b);
+//    } else {
+//        c = discrete_convolution(a, b);
+//    }
     c = discrete_convolution(a, b);
+    (void*)cuda_discrete_convolution(a, b);
     if (c == NULL)
         return 1;
 
@@ -371,6 +396,6 @@ int main(void)
     start_graphics();
     free(c->pulses);
     free(c);    
-    (void*)cuda_discrete_convolution(a, b);
+    
     return 0;
 }
