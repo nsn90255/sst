@@ -6,7 +6,7 @@ CSRC = src/sst.c
 CUSRC = src/cuda_sst.cu
 INCLUDE = -I./raylib/include
 LIB = -L./raylib/lib -lraylib -lglfw -lGL -lm -lpthread -ldl -lrt -lX11
-CFLAGS = -Wall -Wpedantic -Wextra -std=c23 -O0 -g -c
+CFLAGS = -Wall -Wpedantic -Wextra -std=c99 -O0 -g -c
 CXXFLAGS = -c
 COBJ = sst.o
 CUOBJ = cuda_sst.o
