@@ -21,7 +21,7 @@ cp raylib/lib/libraylib.a $SSTPATH/raylib/lib/
 ## Compile sst
 ```
 cd $SSTPATH
-make asan
+make
 ```
 ## Run
 ```make test``` or ```./binary```
