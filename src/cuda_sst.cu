@@ -8,9 +8,10 @@ extern "C" struct DiscreteSignal *cuda_discrete_convolution
 struct DiscreteSignal *cuda_discrete_convolution
     (struct DiscreteSignal x, struct DiscreteSignal h)
 {
+    std::cout << "Hello from cuda\n";
+
     const int blocks = 1;
     const int threads = 1024;
-    //std::cout << "from cuda\n";
     //convolution<<<blocks, threads>>(, );
     struct pulse *cuda_x;
     cudaMalloc(&cuda_x, sizeof(pulse) * x.elements);
