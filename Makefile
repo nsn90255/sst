@@ -1,14 +1,15 @@
 .PHONY : all
 CC = gcc
 CXX = g++
+CUCC = nvcc
 CSRC = src/sst.c
-CXXSRC = src/cuda_sst.cpp
+CUSRC = src/cuda_sst.cu
 INCLUDE = -I./raylib/include
 LIB = -L./raylib/lib -lraylib -lglfw -lGL -lm -lpthread -ldl -lrt -lX11
 CFLAGS = -Wall -Wpedantic -Wextra -std=c23 -O0 -g -c
 CXXFLAGS = -c
 COBJ = sst.o
-CXXOBJ = cuda_sst.o
+CUOBJ = cuda_sst.o
 BIN = binary
 ASAN = -fsanitize=address -fno-omit-frame-pointer
 
@@ -18,10 +19,10 @@ sst:
 	${CC} ${CSRC} ${INCLUDE} -o ${COBJ} ${CFLAGS}
 
 cuda_sst:
-	${CXX} ${CXXSRC} -o ${CXXOBJ} ${CXXFLAGS} 
+	${CUCC} ${CUSRC} -o ${CUOBJ} ${CXXFLAGS} 
 
 link:
-	${CXX} ${COBJ} ${LIB} ${CXXOBJ} -o ${BIN}
+	${CUCC} ${COBJ} ${LIB} ${CUOBJ} -o ${BIN}
 
 test:
 	./${BIN}
