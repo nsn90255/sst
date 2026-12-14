@@ -1,3 +1,4 @@
 binary
 raylib/
 *.o
+*.hip
