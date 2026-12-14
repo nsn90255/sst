@@ -20,11 +20,11 @@ struct DiscreteSignal *cuda_discrete_convolution
 
     const int blocks = 1;
     const int threads = 1024;
-    //convolution<<<blocks, threads>>(, );
     struct pulse *cuda_x;
     cudaMalloc(&cuda_x, sizeof(pulse) * x.elements);
     if (cuda_x == NULL)
         return NULL;
+    convolution_kernel<<<blocks, threads>>>();
     cudaMemcpy(cuda_x, x.pulses,
                x.elements, cudaMemcpyHostToDevice);
     cudaFree(cuda_x);

@@ -387,6 +387,7 @@ int main(int argc, char *argv[])
     } else {
         c = discrete_convolution(a, b);
     }
+
     if (c == NULL) {
         printf("c was null\n");
         return 1;
