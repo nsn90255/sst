@@ -382,15 +382,15 @@ int main(int argc, char *argv[])
                 break;
         }
     }
-//    if (cudaCapable) {
-//        c = cuda_discrete_convolution(a, b);
-//    } else {
-//        c = discrete_convolution(a, b);
-//    }
-    c = discrete_convolution(a, b);
-    (void*)cuda_discrete_convolution(a, b);
-    if (c == NULL)
+    if (cudaCapable) {
+        (void *)cuda_discrete_convolution(a, b);
+    } else {
+        c = discrete_convolution(a, b);
+    }
+    if (c == NULL) {
+        printf("c was null\n");
         return 1;
+    }
 
     printf("c elements : %d\n", c->elements);
     for (int i = 0; i < c->elements; i++)
