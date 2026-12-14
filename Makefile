@@ -28,4 +28,4 @@ test:
 	./${BIN}
 
 clean: 
-	rm ${BIN}
+	rm ${BIN} *.o
