@@ -294,7 +294,6 @@ void start_graphics()
     sW = GetMonitorWidth(monitor);
     sH = GetMonitorHeight(monitor);
     printf("monitor : %d\nsW : %f\nsH : %f\n", monitor, sW, sH);
-    printf("monitor : %d\nsW : %f\nsH : %f\n", monitor, sW, sH);
     if (sW < 800 && sH < 600) {
         printf("The minimum monitor size is 800x600\n");
         return;
