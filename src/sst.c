@@ -294,7 +294,12 @@ void start_graphics()
     sW = GetMonitorWidth(monitor);
     sH = GetMonitorHeight(monitor);
     printf("monitor : %d\nsW : %f\nsH : %f\n", monitor, sW, sH);
-    SetTargetFPS(60);
+    printf("monitor : %d\nsW : %f\nsH : %f\n", monitor, sW, sH);
+    if (sW < 800 && sH < 600) {
+        printf("The minimum monitor size is 800x600\n");
+        return;
+    }
+    SetTargetFPS(GetMonitorRefreshRate(monitor));
 
     const int minx = c->pulses[0].x;
     const int maxx = c->pulses[c->elements - 1].x;
