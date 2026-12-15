@@ -52,6 +52,7 @@ struct DiscreteSignal *cuda_discrete_convolution
     cudaFree(cuda_y);
     cudaFree(cuda_x);
     cudaFree(cuda_h);
+    free(y);
     //return y;
     return NULL;
 }
