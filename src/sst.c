@@ -69,12 +69,11 @@ struct DiscreteSignal *discrete_convolution
     if (y == NULL)
         return NULL;
 
-    y->elements = 0;
-
     const int y_start = x.pulses[0].x + h.pulses[0].x;
     const int y_end = x.pulses[x.elements - 1].x + h.pulses[h.elements - 1].x;
     const int max_y_elements = y_end - y_start + 1;
 
+    y->elements = max_y_elements;
     y->pulses = malloc(sizeof(struct pulse) * max_y_elements);
     if (y->pulses == NULL)
         return NULL;
@@ -97,7 +96,6 @@ struct DiscreteSignal *discrete_convolution
             sum += x.pulses[n].y * hval;
         }
         y->pulses[k] = (struct pulse){y_start + k, sum};
-        y->elements += 1;
         if (sum < y->miny) {
             y->miny = sum;
         } else if (sum > y->maxy) {

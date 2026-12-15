@@ -17,16 +17,41 @@ struct DiscreteSignal *cuda_discrete_convolution
     (struct DiscreteSignal x, struct DiscreteSignal h)
 {
     std::cout << "Hello from cuda caller\n";
-
-    const int blocks = 1;
-    const int threads = 1024;
+    // get y bounds & element count
+    const int y_start = x.pulses[0].x + h.pulses[0].x;
+    const int y_end = x.pulses[x.elements - 1].x + h.pulses[h.elements - 1].x;
+    const int max_y_elements = y_end - y_start + 1;
+    // prepare cuda arrays
+    struct pulse *cuda_y;
     struct pulse *cuda_x;
+    struct pulse *cuda_h;
+    cudaMalloc(&cuda_y, sizeof(pulse) * max_y_elements);
     cudaMalloc(&cuda_x, sizeof(pulse) * x.elements);
-    if (cuda_x == NULL)
+    cudaMalloc(&cuda_h, sizeof(pulse) * h.elements);
+    if (cuda_y == NULL || cuda_x == NULL || cuda_h == NULL)
         return NULL;
-    convolution_kernel<<<blocks, threads>>>();
     cudaMemcpy(cuda_x, x.pulses,
                x.elements, cudaMemcpyHostToDevice);
+    cudaMemcpy(cuda_h, h.pulses,
+               h.elements, cudaMemcpyHostToDevice);
+    // perform convolution
+    const int blocks = 1;
+    const int threads = 1024;
+    convolution_kernel<<<blocks, threads>>>();
+    // prepare return signal y
+    struct DiscreteSignal *y = 
+        (struct DiscreteSignal *)malloc(sizeof(struct DiscreteSignal));
+    if (y == NULL)
+        return NULL;
+    y->pulses =
+        (struct pulse *)malloc(sizeof(struct pulse) * max_y_elements);
+    y->elements = max_y_elements;
+
+    cudaMemcpy(y->pulses, cuda_y,
+               y->elements, cudaMemcpyDeviceToHost);
+    cudaFree(cuda_y);
     cudaFree(cuda_x);
+    cudaFree(cuda_h);
+    //return y;
     return NULL;
-}    
+}
