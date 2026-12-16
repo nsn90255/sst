@@ -1,3 +1,21 @@
+/* sst.c
+   Copyright (C) 2026 H.V
+
+   This program is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+   Written by H.V.
+*/
 #include <iostream>
 #include <cuda_runtime.h>
 #include "sst.h"
@@ -31,13 +49,16 @@ struct DiscreteSignal *cuda_discrete_convolution
     if (cuda_y == NULL || cuda_x == NULL || cuda_h == NULL)
         return NULL;
     cudaMemcpy(cuda_x, x.pulses,
-               x.elements, cudaMemcpyHostToDevice);
+               sizeof(pulse) * x.elements, 
+               cudaMemcpyHostToDevice);
     cudaMemcpy(cuda_h, h.pulses,
-               h.elements, cudaMemcpyHostToDevice);
+               sizeof(pulse) * h.elements, 
+               cudaMemcpyHostToDevice);
     // perform convolution
     const int blocks = 1;
     const int threads = 1024;
     convolution_kernel<<<blocks, threads>>>();
+    cudaDeviceSynchronize();
     // prepare return signal y
     struct DiscreteSignal *y = 
         (struct DiscreteSignal *)malloc(sizeof(struct DiscreteSignal));
