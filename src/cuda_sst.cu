@@ -20,12 +20,37 @@
 #include <cuda_runtime.h>
 #include "sst.h"
 
-__global__ void convolution_kernel()
-//   (struct pulse *x, int xelements,
-//    struct pulse *h, int helements)
+__global__ void convolution_kernel
+   (const int y_start,     const int y_end,
+    struct pulse *y, const int yelements,
+    struct pulse *x, const int xelements,
+    struct pulse *h, const int helements)
 {
-    if (threadIdx.x == 0)
+    const long int gtid = threadIdx.x + 1024 * blockIdx.x;
+    if (gtid == 0)
         printf("Hello from cuda kernel\n");
+    __syncthreads();
+        
+    if (gtid < yelements) {
+        int sum = 0;
+        // prevent out of bounds read for h and x
+        for (long int n = 0; n < xelements && gtid-n >= 0; n++)
+        {
+            // the discrete convolution may attempt to access a zero value
+            // not represented in the h array.
+            int hval = 0;
+            if (gtid-n < helements) {
+                hval = h[gtid-n].y;
+            }
+            sum += x[n].y * hval;
+        }
+        y[gtid] = (struct pulse){y_start + gtid, sum};
+//    if (sum < y->miny) {
+//        y->miny = sum;
+//    } else if (sum > y->maxy) {
+//        y->maxy = sum;
+//    }
+    }
 }
                                     
 extern "C" struct DiscreteSignal *cuda_discrete_convolution
@@ -55,9 +80,12 @@ struct DiscreteSignal *cuda_discrete_convolution
                sizeof(pulse) * h.elements, 
                cudaMemcpyHostToDevice);
     // perform convolution
-    const int blocks = 1;
+    const int blocks = 64;
     const int threads = 1024;
-    convolution_kernel<<<blocks, threads>>>();
+    convolution_kernel<<<blocks, threads>>>(y_start, y_end,
+                                            cuda_y, max_y_elements,
+                                            cuda_x, x.elements,
+                                            cuda_h, h.elements);
     cudaDeviceSynchronize();
     // prepare return signal y
     struct DiscreteSignal *y = 
@@ -67,9 +95,12 @@ struct DiscreteSignal *cuda_discrete_convolution
     y->pulses =
         (struct pulse *)malloc(sizeof(struct pulse) * max_y_elements);
     y->elements = max_y_elements;
+    y->miny = INT_MAX;
+    y->maxy = INT_MIN;
 
     cudaMemcpy(y->pulses, cuda_y,
-               y->elements, cudaMemcpyDeviceToHost);
+               sizeof(pulse) * y->elements, 
+               cudaMemcpyDeviceToHost);
     cudaFree(cuda_y);
     cudaFree(cuda_x);
     cudaFree(cuda_h);
