@@ -359,7 +359,8 @@ void start_graphics()
 void help()
 {
     printf("Usage : sst [OPTION]\n"\
-           "For cuda capable PC : sst -c\n");
+           "For cuda capable PC : sst -c\n"\
+           "For hip  capable PC : sst -h\n");
 }
 int main(int argc, char *argv[])
 {
@@ -371,7 +372,8 @@ int main(int argc, char *argv[])
     int ch;
     bool cudaCapable = false;
     bool hipCapable = false;
-    while ( (ch = getopt(argc, argv, "c:h")) != -1 )
+    
+    while ( (ch = getopt(argc, argv, ":ch")) != -1 )
     {
         switch (ch)
         {
@@ -382,10 +384,24 @@ int main(int argc, char *argv[])
                 hipCapable = true;
                 break;
             default :
+                printf("Unrecognised option.\n");
                 help();
-                break;
+                return 1;
         }
     }
+    // optind is the index of the next string in argv to be parsed
+    if (optind != argc) {
+        printf("Extra arguments at : %s\n", argv[optind]);
+        help();
+        return 1;
+    }
+
+    if (cudaCapable && hipCapable) {
+        printf("Chose either cuda or hip to perform the convolutions.\n");
+        help();
+        return 1;
+    }
+
     if (cudaCapable) {
         c = cuda_discrete_convolution(a, b);
     } else if (hipCapable) {
