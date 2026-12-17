@@ -20,9 +20,8 @@
 #include <hip/hip_runtime.h>
 #include "sst.h"
 
-static inline struct tupple *get_min_max(struct pulse *y, int yelements)
+static inline struct tupple get_min_max(struct pulse *y, int yelements)
 {
-    struct tupple *t = (struct tupple *)malloc(sizeof(struct tupple));
     int min = INT_MAX;
     int max = INT_MIN;
     for (int i = 0; i < yelements; i++)
@@ -33,9 +32,7 @@ static inline struct tupple *get_min_max(struct pulse *y, int yelements)
             max = y[i].y;
         } 
     }
-    t->min = min;
-    t->max = max;
-    return t;
+    return (struct tupple){ min, max };
 }
 __global__ void hip_convolution_kernel
    (struct pulse *y, const int yelements,
@@ -110,12 +107,11 @@ struct DiscreteSignal *hip_discrete_convolution
     hipMemcpy(y->pulses, hip_y,
               sizeof(pulse) * y->elements, 
               hipMemcpyDeviceToHost);
-    const struct tupple *t= get_min_max(y->pulses, y->elements);
-    y->miny = t->min;
-    y->maxy = t->max;
+    const struct tupple t= get_min_max(y->pulses, y->elements);
+    y->miny = t.min;
+    y->maxy = t.max;
     (void)hipFree(hip_y);
     (void)hipFree(hip_x);
     (void)hipFree(hip_h);
-    free((void *)t);
     return y;
 }
