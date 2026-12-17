@@ -112,20 +112,15 @@ struct DiscreteSignal *cuda_discrete_convolution
     y->pulses =
         (struct pulse *)malloc(sizeof(struct pulse) * max_y_elements);
     y->elements = max_y_elements;
-    const struct tupple *t= get_min_max(y->pulses, y->elements);
-    y->miny = t->min;
-    y->maxy = t->max;
-//    cudaMemcpy(&y->miny, &dminy,
-//               sizeof(int), 
-//               cudaMemcpyDeviceToHost);
-//    cudaMemcpy(&y->maxy, &dmaxy,
-//               sizeof(int),
-//               cudaMemcpyDeviceToHost);
     cudaMemcpy(y->pulses, cuda_y,
                sizeof(pulse) * y->elements, 
                cudaMemcpyDeviceToHost);
+    const struct tupple *t= get_min_max(y->pulses, y->elements);
+    y->miny = t->min;
+    y->maxy = t->max;
     cudaFree(cuda_y);
     cudaFree(cuda_x);
     cudaFree(cuda_h);
+    free((void *)t);
     return y;
 }
