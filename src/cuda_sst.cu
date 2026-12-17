@@ -38,10 +38,10 @@ static inline struct tupple *get_min_max(struct pulse *y, int yelements)
     return t;
 }
 __global__ void cuda_convolution_kernel
-   (const int y_start,     const int y_end,
-    struct pulse *y, const int yelements,
+   (struct pulse *y, const int yelements,
     struct pulse *x, const int xelements,
-    struct pulse *h, const int helements)
+    struct pulse *h, const int helements,
+    const int y_start)
 {
     const long int gtid = threadIdx.x + 1024 * blockIdx.x;
     if (gtid == 0)
@@ -94,10 +94,10 @@ struct DiscreteSignal *cuda_discrete_convolution
     // perform convolution
     const int blocks = 64;
     const int threads = 1024;
-    cuda_convolution_kernel<<<blocks, threads>>>(y_start, y_end,
-                                            cuda_y, max_y_elements,
-                                            cuda_x, x.elements,
-                                            cuda_h, h.elements);
+    cuda_convolution_kernel<<<blocks, threads>>>(cuda_y, max_y_elements,
+                                                 cuda_x, x.elements,
+                                                 cuda_h, h.elements,
+                                                 y_start);
     cudaDeviceSynchronize();
     // prepare return signal y
     struct DiscreteSignal *y = 

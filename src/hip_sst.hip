@@ -38,10 +38,10 @@ static inline struct tupple *get_min_max(struct pulse *y, int yelements)
     return t;
 }
 __global__ void hip_convolution_kernel
-   (const int y_start,     const int y_end,
-    struct pulse *y, const int yelements,
+   (struct pulse *y, const int yelements,
     struct pulse *x, const int xelements,
-    struct pulse *h, const int helements)
+    struct pulse *h, const int helements,
+    const int y_start)
 {
     const long int gtid = threadIdx.x + 1024 * blockIdx.x;
     if (gtid == 0)
@@ -94,10 +94,10 @@ struct DiscreteSignal *hip_discrete_convolution
     // perform convolution
     const int blocks = 64;
     const int threads = 1024;
-    hip_convolution_kernel<<<blocks, threads>>>(y_start, y_end,
-                                            hip_y, max_y_elements,
-                                            hip_x, x.elements,
-                                            hip_h, h.elements);
+    hip_convolution_kernel<<<blocks, threads>>>(hip_y, max_y_elements,
+                                                hip_x, x.elements,
+                                                hip_h, h.elements,
+                                                y_start);
     (void)hipDeviceSynchronize();
     // prepare return signal y
     struct DiscreteSignal *y = 
