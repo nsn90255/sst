@@ -20,9 +20,28 @@
 #include <cuda_runtime.h>
 #include "sst.h"
 
-__device__ int dmaxy = INT_MIN;
-__device__ int dminy = INT_MAX;
-
+struct tupple
+{
+    int min;
+    int max;
+};
+struct tupple *get_min_max(struct pulse *y, int yelements)
+{
+    struct tupple *t = (struct tupple *)malloc(sizeof(struct tupple));
+    int min = INT_MAX;
+    int max = INT_MIN;
+    for (int i = 0; i < yelements; i++)
+    {
+        if (y[i].y < min) {
+            min = y[i].y;
+        } else if (y[i].y > max) {
+            max = y[i].y;
+        } 
+    }
+    t->min = min;
+    t->max = max;
+    return t;
+}
 __global__ void convolution_kernel
    (const int y_start,     const int y_end,
     struct pulse *y, const int yelements,
@@ -33,7 +52,7 @@ __global__ void convolution_kernel
     if (gtid == 0)
         printf("Hello from cuda kernel\n");
     __syncthreads();
-        
+ 
     if (gtid < yelements) {
         int sum = 0;
         // prevent out of bounds read for h and x
@@ -48,11 +67,6 @@ __global__ void convolution_kernel
             sum += x[n].y * hval;
         }
         y[gtid] = (struct pulse){y_start + gtid, sum};
-        if (sum < dminy) {
-            dminy = sum;
-        } else if (sum > dmaxy) {
-            dmaxy = sum;
-        }
     }
 }
                                     
@@ -98,22 +112,20 @@ struct DiscreteSignal *cuda_discrete_convolution
     y->pulses =
         (struct pulse *)malloc(sizeof(struct pulse) * max_y_elements);
     y->elements = max_y_elements;
-    y->miny = 0;
-    y->maxy = 0;
-
-    cudaMemcpy(&y->miny, &dminy,
-               sizeof(int), cudaMemcpyDeviceToHost);
-    cudaMemcpy(&y->maxy, &dmaxy,
-               sizeof(int), cudaMemcpyDeviceToHost);
+    const struct tupple *t= get_min_max(y->pulses, y->elements);
+    y->miny = t->min;
+    y->maxy = t->max;
+//    cudaMemcpy(&y->miny, &dminy,
+//               sizeof(int), 
+//               cudaMemcpyDeviceToHost);
+//    cudaMemcpy(&y->maxy, &dmaxy,
+//               sizeof(int),
+//               cudaMemcpyDeviceToHost);
     cudaMemcpy(y->pulses, cuda_y,
                sizeof(pulse) * y->elements, 
                cudaMemcpyDeviceToHost);
     cudaFree(cuda_y);
     cudaFree(cuda_x);
     cudaFree(cuda_h);
-
-//    free(y->pulses);    
-//    free(y);
     return y;
-    //return NULL;
 }
