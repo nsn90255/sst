@@ -20,6 +20,9 @@
 #include <cuda_runtime.h>
 #include "sst.h"
 
+__device__ int dmaxy = INT_MIN;
+__device__ int dminy = INT_MAX;
+
 __global__ void convolution_kernel
    (const int y_start,     const int y_end,
     struct pulse *y, const int yelements,
@@ -45,11 +48,11 @@ __global__ void convolution_kernel
             sum += x[n].y * hval;
         }
         y[gtid] = (struct pulse){y_start + gtid, sum};
-//    if (sum < y->miny) {
-//        y->miny = sum;
-//    } else if (sum > y->maxy) {
-//        y->maxy = sum;
-//    }
+        if (sum < dminy) {
+            dminy = sum;
+        } else if (sum > dmaxy) {
+            dmaxy = sum;
+        }
     }
 }
                                     
@@ -95,9 +98,13 @@ struct DiscreteSignal *cuda_discrete_convolution
     y->pulses =
         (struct pulse *)malloc(sizeof(struct pulse) * max_y_elements);
     y->elements = max_y_elements;
-    y->miny = INT_MAX;
-    y->maxy = INT_MIN;
+    y->miny = 0;
+    y->maxy = 0;
 
+    cudaMemcpy(&y->miny, &dminy,
+               sizeof(int), cudaMemcpyDeviceToHost);
+    cudaMemcpy(&y->maxy, &dmaxy,
+               sizeof(int), cudaMemcpyDeviceToHost);
     cudaMemcpy(y->pulses, cuda_y,
                sizeof(pulse) * y->elements, 
                cudaMemcpyDeviceToHost);
