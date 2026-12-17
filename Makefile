@@ -1,6 +1,7 @@
 .PHONY : all
 CC = gcc
 CUCC = nvcc
+# use hipcc if on an old ubuntu version
 HIPCC = clang
 CSRC = src/sst.c
 CUSRC = src/cuda_sst.cu
@@ -14,12 +15,12 @@ CUOBJ = cuda_sst.o
 HIPOBJ = hip_sst.o
 CFLAGS = -Wall -Wpedantic -Wextra -std=c99 -O0 -g -c
 NVCCFLAGS = -Xcompiler="-Wall, -Wextra" -O0 -g -c
-HIPFLAGS = -c
+HIPFLAGS = -Wall -Wpedantic -Wextra -O0 -g -c -fPIE
 BIN = binary
 ASAN = -fsanitize=address -fno-omit-frame-pointer
 NVCCASAN = -Xcompiler="-fsanitize=address, -fno-omit-frame-pointer"
 
-all: sst cuda_sst link test clean
+all: sst cuda_sst hip_sst link test clean
 
 sst:
 	${CC} ${CSRC} ${INCLUDE} -o ${COBJ} ${CFLAGS} #${ASAN}
