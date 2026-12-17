@@ -20,12 +20,7 @@
 #include <cuda_runtime.h>
 #include "sst.h"
 
-struct tupple
-{
-    int min;
-    int max;
-};
-struct tupple *get_min_max(struct pulse *y, int yelements)
+static inline struct tupple *get_min_max(struct pulse *y, int yelements)
 {
     struct tupple *t = (struct tupple *)malloc(sizeof(struct tupple));
     int min = INT_MAX;
@@ -42,7 +37,7 @@ struct tupple *get_min_max(struct pulse *y, int yelements)
     t->max = max;
     return t;
 }
-__global__ void convolution_kernel
+__global__ void cuda_convolution_kernel
    (const int y_start,     const int y_end,
     struct pulse *y, const int yelements,
     struct pulse *x, const int xelements,
@@ -66,7 +61,7 @@ __global__ void convolution_kernel
             }
             sum += x[n].y * hval;
         }
-        y[gtid] = (struct pulse){y_start + gtid, sum};
+        y[gtid] = (struct pulse){(int)(y_start + gtid), sum};
     }
 }
                                     
@@ -99,7 +94,7 @@ struct DiscreteSignal *cuda_discrete_convolution
     // perform convolution
     const int blocks = 64;
     const int threads = 1024;
-    convolution_kernel<<<blocks, threads>>>(y_start, y_end,
+    cuda_convolution_kernel<<<blocks, threads>>>(y_start, y_end,
                                             cuda_y, max_y_elements,
                                             cuda_x, x.elements,
                                             cuda_h, h.elements);

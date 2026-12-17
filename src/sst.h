@@ -30,3 +30,8 @@ struct DiscreteSignal
     int miny;
     int maxy;
 };
+struct tupple
+{
+    int min;
+    int max;
+};

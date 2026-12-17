@@ -36,6 +36,8 @@ double sW = 0;
 extern struct DiscreteSignal *cuda_discrete_convolution
     (struct DiscreteSignal x, struct DiscreteSignal h);
 
+extern struct DiscreteSignal *hip_discrete_convolution
+    (struct DiscreteSignal x, struct DiscreteSignal h);
 struct DiscreteSignal *c = NULL;
 
 /* 
@@ -368,12 +370,16 @@ int main(int argc, char *argv[])
 
     int ch;
     bool cudaCapable = false;
-    while ( (ch = getopt(argc, argv, "c")) != -1 )
+    bool hipCapable = false;
+    while ( (ch = getopt(argc, argv, "c:h")) != -1 )
     {
         switch (ch)
         {
             case 'c' :
                 cudaCapable = true;
+                break;
+            case 'h' :
+                hipCapable = true;
                 break;
             default :
                 help();
@@ -382,6 +388,8 @@ int main(int argc, char *argv[])
     }
     if (cudaCapable) {
         c = cuda_discrete_convolution(a, b);
+    } else if (hipCapable) {
+        c = hip_discrete_convolution(a, b);
     } else {
         c = discrete_convolution(a, b);
     }
