@@ -300,7 +300,7 @@ void start_graphics()
 
     const int minx = c->pulses[0].x;
     const int maxx = c->pulses[c->elements - 1].x;
-    printf("sanity check; minx %d; maxx %d; miny %d, maxy %d\n", minx, maxx, c->miny, c->maxy);
+    //printf("sanity check; minx %d; maxx %d; miny %d, maxy %d\n", minx, maxx, c->miny, c->maxy);
     const struct Position default_centre = get_centre(minx, maxx, c->miny, c->maxy);
     printf("centre : x is %d, y is %d\n", default_centre.x, default_centre.y);
     struct Position origin = default_centre;
@@ -393,9 +393,9 @@ int main(int argc, char *argv[])
 
     printf("c elements : %d\n", c->elements);
     for (int i = 0; i < c->elements; i++)
-    {
         printf("x = %d, y = %d\n", c->pulses[i].x, c->pulses[i].y);
-    }
+
+    printf("miny : %d, maxy : %d\n", c->miny, c->maxy);
     start_graphics();
     free(c->pulses);
     free(c);    
