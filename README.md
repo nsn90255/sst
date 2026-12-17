@@ -19,6 +19,7 @@ cp raylib/include/* $SSTPATH/raylib/include
 cp raylib/lib/libraylib.a $SSTPATH/raylib/lib/
 ```
 ## Compile sst
+If your distro has an old clang, use hipcc for the hip compiler instead.
 ```
 cd $SSTPATH
 make

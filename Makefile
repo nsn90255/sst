@@ -20,7 +20,7 @@ BIN = binary
 ASAN = -fsanitize=address -fno-omit-frame-pointer
 NVCCASAN = -Xcompiler="-fsanitize=address, -fno-omit-frame-pointer"
 
-all: sst cuda_sst hip_sst link test clean
+all: sst cuda_sst hip_sst link
 
 sst:
 	${CC} ${CSRC} ${INCLUDE} -o ${COBJ} ${CFLAGS} ${ASAN}
