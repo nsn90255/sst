@@ -23,16 +23,16 @@ NVCCASAN = -Xcompiler="-fsanitize=address, -fno-omit-frame-pointer"
 all: sst cuda_sst hip_sst link test clean
 
 sst:
-	${CC} ${CSRC} ${INCLUDE} -o ${COBJ} ${CFLAGS} #${ASAN}
+	${CC} ${CSRC} ${INCLUDE} -o ${COBJ} ${CFLAGS} ${ASAN}
 
 cuda_sst:
-	${CUCC} ${CUSRC} -o ${CUOBJ} ${NVCCFLAGS} #${NVCCASAN}
+	${CUCC} ${CUSRC} -o ${CUOBJ} ${NVCCFLAGS} ${NVCCASAN}
 
 hip_sst:	
-	${HIPCC} ${HIPSRC} -o ${HIPOBJ} ${HIPFLAGS} #--rocm-path=/opt/rocm/
+	${HIPCC} ${HIPSRC} -o ${HIPOBJ} ${HIPFLAGS} ${ASAN}
 
 link:
-	${CC} ${COBJ} ${LIB} ${CUOBJ} ${CULIB} ${HIPOBJ} ${HIPLIB} -o ${BIN} #${ASAN}
+	${CC} ${COBJ} ${LIB} ${CUOBJ} ${CULIB} ${HIPOBJ} ${HIPLIB} -o ${BIN} ${ASAN}
 
 test:
 	ASAN_OPTIONS=protect_shadow_gap=0 ./${BIN}
@@ -40,7 +40,8 @@ test:
 test_cuda:
 	ASAN_OPTIONS=protect_shadow_gap=0 ./${BIN} -c
 
-
+test_hip:
+	ASAN_OPTIONS=protect_shadow_gap=0 ./${BIN} -h
 
 clean: 
 	rm ${BIN} *.o
