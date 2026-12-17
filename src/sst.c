@@ -381,7 +381,7 @@ int main(int argc, char *argv[])
         }
     }
     if (cudaCapable) {
-        (void *)cuda_discrete_convolution(a, b);
+        c = cuda_discrete_convolution(a, b);
     } else {
         c = discrete_convolution(a, b);
     }
